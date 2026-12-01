@@ -22,6 +22,11 @@ try:
 except ImportError:
     from tmt.cli import main as cli_main
 
+try:
+    from tmt.export.polarion import PolarionExporterData
+except ImportError:
+    PolarionExporterData = None
+
 PROJECT = "RHELBASEOS"
 
 # Prepare path to examples
@@ -109,9 +114,24 @@ class PolarionBase(Base):
     def test(self):
         fmf_node = Tree(self.tmpdir).find("/existing_testcase")
         tmt_test = tmt.base.Test(node=fmf_node, logger=logger)
-        tmt_test.store_cli_invocation(
-            context=None, options={"ignore_git_validation": True, "project_id": PROJECT})
-        polarion.export_to_polarion(tmt_test)
+
+        if PolarionExporterData is None:
+            tmt_test.store_cli_invocation(
+                context=None,
+                options={"ignore_git_validation": True, "project_id": PROJECT}
+            )
+
+            polarion.export_to_polarion(tmt_test)
+
+        else:
+            polarion.export_to_polarion(
+                tmt_test,
+                PolarionExporterData(
+                    how='polarion',
+                    ignore_git_validation=True,
+                    project_id=PROJECT,
+                )
+            )
 
 
 class PolarionExport(Base):
